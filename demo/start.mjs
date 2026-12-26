@@ -1,7 +1,7 @@
 // Runs the real workflow in a throwaway n8n with local mocks. No accounts needed: node demo/start.mjs
 import { spawn, spawnSync } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,7 +10,24 @@ import { kitchenScreen } from '../kitchen-screen.mjs';
 
 const N8N = 'http://localhost:5678', MOCK = 4100, WIN = process.platform === 'win32';
 
+// Installs n8n once into .n8n/ (or set N8N_JS to an existing node_modules/n8n/bin/n8n).
+// Install scripts stay off because n8n's Kafka driver needs a C++ compiler; only sqlite3 needs its script.
+function installN8n() {
+  if (process.env.N8N_JS) return process.env.N8N_JS;
+  const home = fileURLToPath(new URL('../.n8n', import.meta.url)), done = join(home, 'installed');
+  if (!existsSync(done)) {
+    console.log('Installing n8n. This happens once and takes several minutes.');
+    mkdirSync(home, { recursive: true });
+    writeFileSync(join(home, 'package.json'), '{ "private": true, "allowScripts": { "sqlite3": true } }');
+    for (const cmd of ['npm install n8n@2.50.20 --ignore-scripts --no-audit --no-fund --loglevel=error', 'npm rebuild sqlite3 --loglevel=error'])
+      if (spawnSync(cmd, { cwd: home, shell: true, stdio: 'inherit' }).status) throw new Error('Failed: ' + cmd);
+    writeFileSync(done, '');
+  }
+  return join(home, 'node_modules', 'n8n', 'bin', 'n8n');
+}
+
 export async function start({ wait = 10, cron } = {}) {
+  const bin = installN8n();
   const dir = mkdtempSync(join(tmpdir(), 'qr-demo-'));
   mkdirSync(join(dir, '.n8n'));
   const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
@@ -34,10 +51,7 @@ export async function start({ wait = 10, cron } = {}) {
     N8N_BLOCK_ENV_ACCESS_IN_NODE: 'false', NODE_OPTIONS: `--require "${fileURLToPath(new URL('redirect.cjs', import.meta.url)).replaceAll('\\', '/')}"`, MOCK_PORT: String(MOCK),
     SHEET_ID: 'demo-sheet', WA_PHONE_ID: 'demo-phone', STAFF_PHONE: '910000000001', OWNER_PHONE: '910000000002', KDS_URL: 'http://localhost:4000',
     MENU_URL: N8N + '/webhook/menu', GOOGLE_REVIEW_URL: 'https://g.page/r/demo/review', DASH_KEY: 'demo-key', WA_VERIFY_TOKEN: 'demo-verify', RESTAURANT_NAME: 'Saffron Room' };
-  // N8N_JS can point at an installed n8n (node_modules/n8n/bin/n8n). Otherwise npx downloads it once (newer npm needs the sqlite3 install script allowed).
-  const n8n = (...args) => process.env.N8N_JS
-    ? spawn(process.execPath, [process.env.N8N_JS, ...args], { env, cwd: dir, detached: !WIN })
-    : spawn(['npx -y --allow-scripts=sqlite3 n8n@2.50.20', ...args].join(' '), { env, cwd: dir, shell: true, detached: !WIN });
+  const n8n = (...args) => spawn(process.execPath, [bin, ...args], { env, cwd: dir, detached: !WIN });
   const run = (...args) => new Promise((ok, no) => {
     const p = n8n(...args); let out = '';
     p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d);
@@ -51,7 +65,7 @@ export async function start({ wait = 10, cron } = {}) {
   await run('publish:workflow', '--id=qrDemo');
   const main = n8n('start'); let log = '';
   main.stdout.on('data', d => log += d); main.stderr.on('data', d => log += d);
-  // n8n runs under npx and starts helpers of its own, so stop the whole process tree.
+  // n8n starts helper processes, so stop the whole process tree.
   const stop = () => {
     if (WIN) spawnSync('taskkill', ['/pid', main.pid, '/T', '/F']);
     else try { process.kill(-main.pid); } catch {}

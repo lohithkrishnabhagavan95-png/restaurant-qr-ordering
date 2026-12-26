@@ -43,7 +43,7 @@ Needs Node 24 or newer. No accounts needed.
 npm run demo
 ```
 
-This starts a temporary n8n with the real workflow. Google, WhatsApp and Razorpay are replaced by local mocks. Open http://localhost:4100 for links to every screen and the WhatsApp messages sent. The first run downloads n8n (about 2,000 packages), so allow several minutes.
+This starts a temporary n8n with the real workflow. Google, WhatsApp and Razorpay are replaced by local mocks. Open http://localhost:4100 for links to every screen and the WhatsApp messages sent. The first run installs n8n into `.n8n/` (about 2,000 packages), so allow several minutes.
 
 `npm test` runs the same setup and checks all 9 flows end to end. It has not been run against live Google, WhatsApp or Razorpay accounts yet, so test with your own before opening night.
 
