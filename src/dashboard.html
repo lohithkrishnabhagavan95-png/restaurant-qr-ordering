@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Owner dashboard</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#f3f5fc;color:#14151a}
+main{max-width:1000px;margin:auto;padding:24px 20px 48px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px}
+h1{font-size:26px;margin:0}h2{font-size:18px;margin:30px 0 12px}
+.dim{color:#5a5f72}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}
+.card{background:#fff;border:1px solid #e3e6f1;border-radius:14px;padding:16px}
+.stats b{display:block;font-size:clamp(22px,6vw,38px);line-height:1.2}
+.tables{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.top{display:flex;justify-content:space-between;font-weight:700;font-size:18px;margin-bottom:6px}
+.top span:first-child{color:#1f3bff}
+.tables p{margin:6px 0 0;font-size:15px}
+.note{display:block;color:#a3122a;font-weight:600}
+ul{list-style:none;margin:0;padding:4px 16px}
+li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #eceef4}
+li:last-child{border:0}
+img{width:52px;height:44px;object-fit:cover;border-radius:8px}
+li b{flex:1;min-width:0}
+.left{font-weight:700;color:#0f6e34;white-space:nowrap}.left.low{color:#b3152f}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 14px;background:#1f3bff;color:#fff;border:0;border-radius:10px;cursor:pointer}
+button:focus-visible{outline:3px solid #8b9bff;outline-offset:2px}
+button:disabled{background:#e3e6f1;color:#5a5f72;cursor:default}
+</style>
+</head>
+<body>
+<main>
+<header><h1 id="name"></h1><span class="dim" id="updated"></span></header>
+<section class="stats">
+  <div class="card">Live tables<b id="live"></b></div>
+  <div class="card">Orders today<b id="orders"></b></div>
+  <div class="card">Sale today<b id="sale"></b></div>
+</section>
+<h2>What each table ordered</h2><section class="tables" id="tables"></section>
+<h2>Stock, lowest first</h2><ul class="card" id="stock"></ul>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const $ = id => document.getElementById(id);
+const D = JSON.parse($('data').textContent);
+const rs = n => '₹' + n.toLocaleString('en-IN');
+const el = (tag, cls, ...kids) => { const e = document.createElement(tag); e.className = cls || ''; e.append(...kids); return e; };
+
+$('name').textContent = D.restaurant;
+$('updated').textContent = `Updated ${D.updated}, refreshes every minute`;
+$('live').textContent = D.tables.length;
+$('orders').textContent = D.orders;
+$('sale').textContent = rs(D.sale);
+$('tables').append(...D.tables.map(t => el('div', 'card',
+  el('div', 'top', el('span', '', 'Table ' + t.table), el('span', '', rs(t.orders.reduce((s, o) => s + o.total, 0)))),
+  ...t.orders.map(o => el('p', '', o.text, o.note ? el('span', 'note', o.note) : '')))));
+if (!D.tables.length) $('tables').append(el('p', 'dim', 'No open tables right now.'));
+$('stock').append(...D.stock.map(s => {
+  const b = el('button', '', s.hidden ? 'Hidden' : 'Hide from menu');
+  b.disabled = s.hidden;
+  b.onclick = async () => {
+    b.disabled = true; b.textContent = 'Hiding…';
+    const ok = await fetch('hide-item', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ item: s.item, key: new URLSearchParams(location.search).get('key') }) }).then(r => r.ok, () => false);
+    b.disabled = ok; b.textContent = ok ? 'Hidden' : 'Failed, try again';
+  };
+  const img = el('img'); img.alt = ''; img.onerror = () => img.remove();
+  const row = el('li', '', el('b', '', s.item), el('span', s.stock <= 5 ? 'left low' : 'left', s.stock + ' left'), b);
+  if (/^https:\/\//.test(s.photo_url || '')) { row.prepend(img); img.src = s.photo_url; }
+  return row;
+}));
+setTimeout(() => location.reload(), 60000);
+</script>
+</body>
+</html>

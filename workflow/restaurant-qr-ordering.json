@@ -1,0 +1,2007 @@
+{
+  "name": "Restaurant QR Table Ordering System",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1. Menu page\nGET /menu?table=7 reads the Menu tab and serves the phone menu. Sold-out dishes are hidden. Print this link as the QR for each table.",
+        "height": 200,
+        "width": 340
+      },
+      "id": "831ab410-9872-da9e-a1ba-738513a31bab",
+      "name": "1. Menu page",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "menu",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "108be4fa-1e55-49d4-6293-9e17cfe15ee6",
+      "name": "Guest Menu Page",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "108be4fa-1e55-49d4-6293-9e17cfe15ee6"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Menu"
+        },
+        "options": {}
+      },
+      "id": "da4f6359-8e59-e436-131e-97187588c8d0",
+      "name": "Read Menu",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        0
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleApi": {
+          "id": "",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const PAGE = \"<!doctype html>\\n<html lang=\\\"en\\\">\\n<head>\\n<meta charset=\\\"utf-8\\\">\\n<meta name=\\\"viewport\\\" content=\\\"width=device-width,initial-scale=1\\\">\\n<title>Menu</title>\\n<style>\\n*{box-sizing:border-box}\\nbody{margin:0;font:16px/1.4 system-ui,-apple-system,\\\"Segoe UI\\\",Roboto,Arial,sans-serif;background:#f6f7fb;color:#14151a}\\nmain,.bar,header>div,nav{max-width:560px;margin:auto}\\n[hidden]{display:none!important}\\nheader{position:sticky;top:0;z-index:1;background:#fff;border-bottom:1px solid #e6e8f0}\\nheader>div{display:flex;align-items:center;gap:10px;padding:14px 16px 8px}\\nh1{font-size:20px;line-height:1.2;margin:0;flex:1}\\n.pill{background:#1f3bff;color:#fff;border-radius:99px;padding:5px 12px;font-weight:700;font-size:14px}\\nnav{scrollbar-width:none;display:flex;gap:8px;overflow-x:auto;padding:6px 16px 12px}\\nnav button{flex:none;background:#fff;border:1px solid #d5d8e3;color:#14151a;padding:0 14px}\\nnav button[aria-pressed=true]{border-color:#1f3bff;color:#1f3bff;background:#eef1ff}\\nmain{padding:4px 16px 190px;background:#fff;min-height:80vh}\\n.dish{display:flex;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid #eceef4}\\n.pic{width:84px;height:72px;border-radius:12px;object-fit:cover;flex:none;background:#eef1ff;display:grid;place-items:center;font-weight:700;font-size:26px;color:#1f3bff}\\n.info{flex:1;min-width:0}\\n.info b{display:block}\\n.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:2px 7px;margin:4px 4px 0 0;background:#fff1cc;color:#6d4a00}\\n.tag.al{background:#ffe3e6;color:#a3122a}\\n.tag.ok{background:#dcf7e5;color:#0b6430}\\nbutton,.pay{font:inherit;font-weight:700;min-height:44px;border-radius:10px;border:0;cursor:pointer}\\nbutton:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #8b9bff;outline-offset:2px}\\nbutton:disabled{opacity:.6}\\n.add{background:#fff;border:2px solid #14833f;color:#0f6e34}\\n.add,.step{width:104px}\\n.step{display:flex;align-items:center;background:#14833f;color:#fff;border-radius:10px}\\n.step button{background:none;color:#fff;width:40px;padding:0;font-size:20px}\\n.step span{flex:1;text-align:center;font-weight:700}\\n.bar{position:fixed;inset:auto 0 0;background:#fff;border-top:1px solid #e6e8f0;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}\\n.row{display:flex;gap:10px}\\n.row button{flex:1}\\n.go,.pay{background:#14833f;color:#fff;width:100%;padding:0 16px}\\n.bar .go{margin-bottom:10px}\\n.wait{background:#ffe3e6;color:#a3122a}\\n.bill,.close{background:#eceef4;color:#14151a}\\ndialog{border:0;border-radius:18px;width:min(92vw,440px);padding:20px;color:inherit}\\ndialog::backdrop{background:#0b0d1a99}\\ndialog h2{margin:0 0 12px;font-size:20px}\\nlabel{display:block;font-weight:600;margin:12px 0}\\ninput,textarea,select{display:block;width:100%;font:inherit;padding:11px;margin-top:5px;border:1px solid #b9bece;border-radius:10px;background:#fff;color:inherit}\\n.line{display:flex;justify-content:space-between;gap:12px;padding:6px 0}\\n.line.sum{border-top:1px solid #e6e8f0;font-weight:700;font-size:18px;margin-top:6px;padding-top:10px}\\n.pay{display:grid;place-items:center;text-decoration:none;margin-top:12px}\\n.close{width:100%;margin-top:10px}\\n.msg{margin:0 0 10px;font-weight:600}\\n.msg:empty{display:none}\\n</style>\\n</head>\\n<body>\\n<header>\\n  <div><h1 id=\\\"name\\\"></h1><span class=\\\"pill\\\" id=\\\"table\\\"></span></div>\\n  <nav id=\\\"tabs\\\" aria-label=\\\"Menu sections\\\"></nav>\\n</header>\\n<main id=\\\"list\\\"></main>\\n<div class=\\\"bar\\\" id=\\\"bar\\\">\\n  <p class=\\\"msg\\\" id=\\\"msg\\\" role=\\\"status\\\"></p>\\n  <button class=\\\"go\\\" id=\\\"review\\\" hidden></button>\\n  <div class=\\\"row\\\"><button class=\\\"wait\\\" id=\\\"waiter\\\">Call waiter</button><button class=\\\"bill\\\" id=\\\"bill\\\">Request bill</button></div>\\n</div>\\n\\n<dialog id=\\\"orderBox\\\" aria-labelledby=\\\"orderTitle\\\"><form id=\\\"orderForm\\\">\\n  <h2 id=\\\"orderTitle\\\">Your order</h2>\\n  <div id=\\\"cart\\\"></div>\\n  <label>Note for the kitchen<textarea id=\\\"note\\\" rows=\\\"2\\\" maxlength=\\\"200\\\" placeholder=\\\"e.g. no onions\\\"></textarea></label>\\n  <label>WhatsApp number for updates<input id=\\\"phone\\\" type=\\\"tel\\\" autocomplete=\\\"tel\\\" inputmode=\\\"tel\\\" placeholder=\\\"10-digit mobile number\\\" required pattern=\\\"[+]?[0-9 \\\\-]{10,16}\\\"></label>\\n  <p class=\\\"msg\\\" role=\\\"alert\\\"></p>\\n  <button class=\\\"go\\\">Place order</button><button type=\\\"button\\\" class=\\\"close\\\">Back to menu</button>\\n</form></dialog>\\n\\n<dialog id=\\\"billBox\\\" aria-labelledby=\\\"billTitle\\\"><form id=\\\"billForm\\\">\\n  <h2 id=\\\"billTitle\\\">Your bill</h2>\\n  <div id=\\\"billAsk\\\" class=\\\"row\\\">\\n    <label>Tip<select id=\\\"tip\\\"><option value=\\\"0\\\">No tip</option><option value=\\\"5\\\">5%</option><option value=\\\"10\\\">10%</option><option value=\\\"15\\\">15%</option></select></label>\\n    <label>Split between<input id=\\\"split\\\" type=\\\"number\\\" min=\\\"1\\\" max=\\\"20\\\" value=\\\"1\\\" required></label>\\n  </div>\\n  <div id=\\\"billOut\\\"></div>\\n  <p class=\\\"msg\\\" role=\\\"alert\\\"></p>\\n  <button class=\\\"go\\\" id=\\\"getBill\\\">Get bill</button><button type=\\\"button\\\" class=\\\"close\\\">Back to menu</button>\\n</form></dialog>\\n\\n<script type=\\\"application/json\\\" id=\\\"data\\\">__DATA__</script>\\n<script>\\nconst $ = id => document.getElementById(id);\\nconst D = JSON.parse($('data').textContent), cart = new Map();\\nconst rs = n => '₹' + n.toLocaleString('en-IN');\\nconst el = (tag, cls, ...kids) => { const e = document.createElement(tag); e.className = cls || ''; e.append(...kids); return e; };\\nconst btn = (cls, text, label, fn) => { const b = el('button', cls, text); b.type = 'button'; if (label) b.setAttribute('aria-label', label); b.onclick = fn; return b; };\\nconst line = (a, b, cls = '') => el('div', 'line ' + cls, el('span', '', a), el('span', '', b));\\n\\n// Relative URL: /webhook/menu posts to /webhook/qr-order, on any domain or path prefix.\\nasync function post(path, body) {\\n  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });\\n  const j = await r.json().catch(() => ({}));\\n  if (!r.ok || j.ok === false) throw new Error(j.error || 'That did not go through. Please ask a waiter.');\\n  return j;\\n}\\n// Disables the button while a request runs, so a double tap cannot order twice.\\nasync function busy(button, out, fn) {\\n  button.disabled = true; out.textContent = '';\\n  try { await fn(); } catch (e) { out.textContent = e instanceof TypeError ? 'No connection. Please try again.' : e.message; }\\n  button.disabled = false;\\n}\\n\\nfunction picture(d) {\\n  const blank = () => { const e = el('div', 'pic', d.item[0]); e.setAttribute('aria-hidden', 'true'); return e; };\\n  if (!/^https:\\\\/\\\\//.test(d.photo_url || '')) return blank();\\n  const i = el('img', 'pic'); i.src = d.photo_url; i.alt = d.item; i.loading = 'lazy'; i.onerror = () => i.replaceWith(blank());\\n  return i;\\n}\\nfunction stepper(d) {\\n  const box = el('div'), set = n => { n ? cart.set(d.item, n) : cart.delete(d.item); draw(); bar(); };\\n  const draw = () => {\\n    const n = cart.get(d.item) || 0;\\n    box.replaceChildren(n ? el('div', 'step', btn('', '−', 'Remove one ' + d.item, () => set(n - 1)), el('span', '', String(n)), btn('', '+', 'Add one ' + d.item, () => set(Math.min(n + 1, 50)))) : btn('add', 'ADD', 'Add ' + d.item, () => set(1)));\\n  };\\n  draw(); return box;\\n}\\nconst total = () => D.menu.reduce((s, d) => s + d.price * (cart.get(d.item) || 0), 0);\\nfunction bar() {\\n  const n = [...cart.values()].reduce((a, b) => a + b, 0);\\n  $('review').hidden = !n;\\n  $('review').textContent = `Review order · ${n} item${n > 1 ? 's' : ''} · ${rs(total())}`;\\n}\\nfunction list(cat) {\\n  for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.textContent === cat);\\n  $('list').replaceChildren(...D.menu.filter(d => cat === 'All' || d.category === cat).map(d => {\\n    const info = el('div', 'info', el('b', '', d.item), rs(d.price), el('br'));\\n    if (d.spice) info.append(el('span', 'tag', d.spice));\\n    for (const a of String(d.allergens || '').split(',').map(s => s.trim()).filter(Boolean))\\n      info.append(el('span', /^veg/i.test(a) ? 'tag ok' : 'tag al', /^veg/i.test(a) ? a : 'Contains ' + a));\\n    return el('div', 'dish', picture(d), info, D.table ? stepper(d) : '');\\n  }));\\n}\\n\\ndocument.title = D.restaurant + ' menu';\\n$('name').textContent = D.restaurant;\\n$('table').textContent = D.table ? 'T' + D.table : 'No table';\\nconst cats = ['All', ...new Set(D.menu.map(d => d.category).filter(Boolean))];\\n$('tabs').append(...cats.map(c => btn('', c, '', () => list(c))));\\nlist('All');\\nif (!D.table) $('bar').replaceChildren(el('p', 'msg', 'To order, scan the QR code on your table.'));\\nif (new URLSearchParams(location.search).get('paid')) $('msg').textContent = 'Thank you! Your receipt is on its way on WhatsApp.';\\n\\n$('review').onclick = () => {\\n  $('cart').replaceChildren(...D.menu.filter(d => cart.has(d.item)).map(d => line(`${d.item} ×${cart.get(d.item)}`, rs(d.price * cart.get(d.item)))), line('Total', rs(total()), 'sum'));\\n  $('orderBox').showModal();\\n};\\n$('orderForm').onsubmit = e => {\\n  e.preventDefault();\\n  busy(e.submitter, e.target.querySelector('.msg'), async () => {\\n    const r = await post('qr-order', { table: D.table, items: [...cart].map(([item, qty]) => ({ item, qty })), note: $('note').value, phone: $('phone').value });\\n    cart.clear(); $('note').value = ''; list('All'); bar(); $('orderBox').close();\\n    $('msg').textContent = `Order sent to the kitchen. Ready in about ${r.ready_in} minutes.`;\\n  });\\n};\\n$('waiter').onclick = e => busy(e.currentTarget, $('msg'), async () => { await post('call-waiter', { table: D.table }); $('msg').textContent = 'A waiter is on the way.'; });\\n$('bill').onclick = () => { $('billOut').replaceChildren(); $('billAsk').hidden = $('getBill').hidden = false; $('billForm').querySelector('.msg').textContent = ''; $('billBox').showModal(); };\\n$('billForm').onsubmit = e => {\\n  e.preventDefault();\\n  busy($('getBill'), e.target.querySelector('.msg'), async () => {\\n    const b = await post('request-bill', { table: D.table, tip: +$('tip').value, split: +$('split').value });\\n    const pay = el('a', 'pay', b.split > 1 ? `Pay your share · ${rs(b.each)}` : `Pay ${rs(b.total)} · UPI or card`);\\n    pay.href = b.short_url;\\n    $('billOut').replaceChildren(...b.lines.map(l => line(l.text, rs(l.total))), ...(b.tip ? [line(`Tip ${b.tip}%`, rs(b.total - b.subtotal))] : []), line('Total', rs(b.total), 'sum'), pay);\\n    $('billAsk').hidden = $('getBill').hidden = true;\\n  });\\n};\\nfor (const b of document.querySelectorAll('.close')) b.onclick = () => b.closest('dialog').close();\\n</script>\\n</body>\\n</html>\\n\";\nconst table = String($('Guest Menu Page').first().json.query.table ?? '');\nconst data = {\n  restaurant: $env.RESTAURANT_NAME || 'Our restaurant',\n  table: /^[A-Za-z0-9-]{1,10}$/.test(table) ? table : '',\n  menu: $input.all().map(i => i.json)\n    .filter(r => r.item && String(r.sold_out).toUpperCase() !== 'TRUE')\n    .map(({ item, price, photo_url, spice, allergens, category }) => ({ item, price: Number(price), photo_url, spice, allergens, category })),\n};\n// Escaping \"<\" keeps sheet text from closing the script tag it is embedded in.\nreturn [{ json: { html: PAGE.replace('__DATA__', () => JSON.stringify(data).replace(/</g, '\\\\u003c')) } }];\n"
+      },
+      "id": "7425d2c7-cd04-2daa-f8cb-81266e4d882c",
+      "name": "Build Menu Page",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "id": "1c4f10e6-a542-cc69-e9ec-11c7b1a803fb",
+      "name": "Show Menu",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Order\nPOST /qr-order. Prices come from the Menu tab, not the phone. The order is logged first, then sent to the kitchen screen. If the screen is offline, staff get the order on WhatsApp.",
+        "height": 240,
+        "width": 340
+      },
+      "id": "1c8c7ac3-601b-a786-789c-f197aa870eb8",
+      "name": "2. Order",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "qr-order",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "fb59603c-4b22-0a79-739e-b6c49020f50a",
+      "name": "QR Order (table)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "fb59603c-4b22-0a79-739e-b6c49020f50a"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Menu"
+        },
+        "options": {}
+      },
+      "id": "e9c86e22-51f6-4e5f-dd33-68430f11ffcb",
+      "name": "Read Menu (order)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        300
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleApi": {
+          "id": "",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Re-price every order from the Menu tab: the phone sends names and quantities, never prices.\nconst body = $('QR Order (table)').first().json.body || {};\nconst fail = error => [{ json: { ok: false, error } }];\n\nconst table = String(body.table ?? '').trim();\nif (!/^[A-Za-z0-9-]{1,10}$/.test(table)) return fail('Please scan the QR code on your table again.');\nif (!Array.isArray(body.items) || !body.items.length) return fail('Pick at least one dish.');\n\nconst menu = new Map($input.all().map(i => [String(i.json.item), i.json]));\nconst items = [];\nfor (const { item, qty } of body.items) {\n  const dish = menu.get(String(item));\n  if (!dish || String(dish.sold_out).toUpperCase() === 'TRUE') return fail(`${String(item).slice(0, 60)} is sold out.`);\n  if (!Number.isInteger(qty) || qty < 1 || qty > 50) return fail('Quantity must be between 1 and 50.');\n  items.push({ item: dish.item, qty, price: Number(dish.price), prep_mins: Number(dish.prep_mins) || 15 });\n}\n\nlet phone = String(body.phone ?? '').replace(/\\D/g, '');\nif (phone.length === 10) phone = '91' + phone; // WhatsApp needs the country code\n\nreturn [{ json: {\n  ok: true,\n  order_id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),\n  created_at: $now.toFormat('yyyy-MM-dd HH:mm'),\n  table,\n  items_text: items.map(i => `${i.item} ×${i.qty}`).join(', '),\n  note: String(body.note ?? '').trim().slice(0, 200),\n  total: items.reduce((sum, i) => sum + i.price * i.qty, 0),\n  phone,\n  status: 'Cooking',\n  items,\n  ready_in: Math.max(...items.map(i => i.prep_mins)),\n} }];\n"
+      },
+      "id": "b8e88024-5a2e-c298-2fe0-d661554b71e0",
+      "name": "Price Order",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "be8bebb4-99f5-bb80-ff11-b0e03158835d",
+      "name": "Order Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Orders"
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt",
+          "useAppend": true
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        }
+      },
+      "id": "3c6d8775-60eb-c26b-5d14-8771a398cd33",
+      "name": "Log Order",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        240
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.KDS_URL }}/orders",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ order_id: $('Price Order').first().json.order_id, table: $('Price Order').first().json.table, items: $('Price Order').first().json.items, note: $('Price Order').first().json.note }) }}",
+        "options": {
+          "timeout": 5000
+        }
+      },
+      "id": "f82eb886-1f8b-a7f8-ca93-5ed9dd5d3a64",
+      "name": "Send to Kitchen Screen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        240
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v20.0/{{ $env.WA_PHONE_ID }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: String($('Price Order').first().json.phone), type: 'text', text: { body: `Order received for Table ${$('Price Order').first().json.table}. Ready in about ${$('Price Order').first().json.ready_in} minutes.` } }) }}",
+        "options": {}
+      },
+      "id": "14481bbc-5db2-4660-cec8-c4c6fd2a8bdd",
+      "name": "WhatsApp: Confirm to Guest",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        240
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "WhatsApp Cloud API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, ready_in: $('Price Order').first().json.ready_in }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "543248ef-3ce6-fea7-36ec-31ab2da847c9",
+      "name": "Order OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1760,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: $json.error }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "02b86fea-1b46-664d-3880-aa33abd37c0a",
+      "name": "Order Rejected",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v20.0/{{ $env.WA_PHONE_ID }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: String($env.STAFF_PHONE), type: 'text', text: { body: `Kitchen screen is offline. Table ${$('Price Order').first().json.table}: ${$('Price Order').first().json.items_text}. Note: ${$('Price Order').first().json.note || 'none'}` } }) }}",
+        "options": {}
+      },
+      "id": "56bf79a3-438d-3e84-99dc-5f02276dc41e",
+      "name": "WhatsApp: Kitchen Screen Offline",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        400
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "WhatsApp Cloud API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 3. Call waiter\nPOST /call-waiter sends a WhatsApp alert to the staff number.",
+        "height": 160,
+        "width": 340
+      },
+      "id": "3425571b-7ec7-498c-7222-1bf035ae5c82",
+      "name": "3. Call waiter",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "call-waiter",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "6ed7b9c6-ec82-41eb-68de-1a24f6854482",
+      "name": "Call Waiter Button",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        640
+      ],
+      "webhookId": "6ed7b9c6-ec82-41eb-68de-1a24f6854482"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v20.0/{{ $env.WA_PHONE_ID }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: String($env.STAFF_PHONE), type: 'text', text: { body: `Table ${String($json.body.table ?? '').slice(0, 10)} needs help.` } }) }}",
+        "options": {}
+      },
+      "id": "c55320a7-c553-aed6-ee82-1651814370c6",
+      "name": "WhatsApp: Alert Staff",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        640
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "WhatsApp Cloud API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "d8ce4dba-f53f-7196-336f-73e833d9a1b1",
+      "name": "Waiter Called",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Bill\nPOST /request-bill adds up the unpaid orders of the table plus the tip, then creates one Razorpay link (UPI + card). A split bill uses partial payments on that same link.",
+        "height": 220,
+        "width": 340
+      },
+      "id": "95b6cf02-bb50-a977-e2c9-ce3753cb89ea",
+      "name": "4. Bill",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        840
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "request-bill",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "84ee7ff9-c4a0-003a-b48c-3f69d32e6f02",
+      "name": "Request Bill",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        880
+      ],
+      "webhookId": "84ee7ff9-c4a0-003a-b48c-3f69d32e6f02"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Orders"
+        },
+        "options": {}
+      },
+      "id": "b328af04-0347-3e93-948b-c9d75c7a46dc",
+      "name": "Get Table Total",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        880
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleApi": {
+          "id": "",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $('Request Bill').first().json.body || {};\nconst table = String(body.table ?? '');\nconst tip = [0, 5, 10, 15].includes(body.tip) ? body.tip : 0;\nconst split = Number.isInteger(body.split) && body.split >= 1 && body.split <= 20 ? body.split : 1;\n\nconst rows = $input.all().map(i => i.json)\n  .filter(r => r.order_id && String(r.table) === table && String(r.status).toLowerCase() !== 'paid');\nconst subtotal = rows.reduce((sum, r) => sum + Number(r.total || 0), 0);\nconst total = Math.round(subtotal * (1 + tip / 100));\n\nreturn [{ json: {\n  table, tip, split, subtotal, total,\n  each: Math.ceil(total / split),\n  phone: String(rows.find(r => r.phone)?.phone ?? ''),\n  // ponytail: Razorpay caps a note at 256 chars, about 22 orders per bill. Use several notes if a table orders more.\n  order_ids: rows.map(r => r.order_id).join(','),\n  lines: rows.map(r => ({ text: r.items_text, total: Number(r.total) })),\n} }];\n"
+      },
+      "id": "6bc6ce0f-6225-16f6-35d6-0b4f333722a8",
+      "name": "Sum Unpaid for Table",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.total > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "87ee03c5-20d7-f96c-4273-3d26f5e65a72",
+      "name": "Anything to Pay?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {},
+        "method": "POST",
+        "url": "https://api.razorpay.com/v1/payment_links",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  amount: $json.total * 100, currency: 'INR', description: 'Table ' + $json.table + ' bill',\n  ...($json.split > 1 ? { accept_partial: true, first_min_partial_amount: $json.each * 100 } : {}),\n  notes: { table: $json.table, phone: $json.phone, order_ids: $json.order_ids },\n  callback_url: $env.MENU_URL + '?table=' + $json.table + '&paid=1', callback_method: 'get',\n}) }}"
+      },
+      "id": "56928f3f-1f60-9f38-2d5f-42ad0e3dcf34",
+      "name": "Create Payment Link (UPI / Card)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        820
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "",
+          "name": "Razorpay"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, short_url: $json.short_url, lines: $('Sum Unpaid for Table').first().json.lines, subtotal: $('Sum Unpaid for Table').first().json.subtotal, tip: $('Sum Unpaid for Table').first().json.tip, total: $('Sum Unpaid for Table').first().json.total, split: $('Sum Unpaid for Table').first().json.split, each: $('Sum Unpaid for Table').first().json.each }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "ca045a1a-4768-25ea-cdb5-09024b8e83fe",
+      "name": "Show Bill",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        820
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: 'There is nothing to pay on this table.' }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "67f5ed3e-6e49-6ab3-4ca7-cce8b8f4c62c",
+      "name": "Nothing to Pay",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5. Receipt\nRazorpay webhook (event payment_link.paid) → POST /payment-success. The link is fetched again from Razorpay before anything is marked Paid. Receipt goes out on WhatsApp, the rating question 20 minutes later.",
+        "height": 240,
+        "width": 340
+      },
+      "id": "b083a183-53f3-95de-400e-40d05bc8caf4",
+      "name": "5. Receipt",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        1160
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "payment-success",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "a00f9d93-9e69-8383-b3b6-864a072e0217",
+      "name": "Payment Success",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        1200
+      ],
+      "webhookId": "a00f9d93-9e69-8383-b3b6-864a072e0217"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.body.event === 'payment_link.paid' && /^plink_\\w+$/.test($json.body.payload?.payment_link?.entity?.id ?? '') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "aa1e6009-b6d1-a345-620e-fd79ee298a9e",
+      "name": "Payment Link Paid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {},
+        "url": "=https://api.razorpay.com/v1/payment_links/{{ $json.body.payload.payment_link.entity.id }}"
+      },
+      "id": "7b303858-e583-a152-1084-1a0d06580662",
+      "name": "Verify with Razorpay",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        1200
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "",
+          "name": "Razorpay"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Orders"
+        },
+        "options": {}
+      },
+      "id": "0b654217-be10-257e-f3ee-d1de20dcd4f4",
+      "name": "Read Orders (payment)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        1200
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleApi": {
+          "id": "",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// The webhook body is only a hint. `link` was fetched from Razorpay with our own key, so a forged call cannot mark a table paid.\nconst link = $('Verify with Razorpay').first().json;\nif (link.status !== 'paid') return [];\nconst ids = String(link.notes?.order_ids ?? '').split(',');\n// Already-paid rows drop out here, so a webhook that Razorpay retries sends no second receipt.\nreturn $input.all().map(i => i.json)\n  .filter(r => r.order_id && ids.includes(String(r.order_id)) && String(r.status).toLowerCase() !== 'paid')\n  .map(r => ({ json: { order_id: r.order_id, status: 'Paid' } }));\n"
+      },
+      "id": "5ef6f8cb-f13b-d2bc-faae-0e1f22961a48",
+      "name": "Match Paid Orders",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Orders"
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "order_id"
+          ],
+          "schema": []
+        }
+      },
+      "id": "d9e66180-3438-f563-322a-b9e77eba38bc",
+      "name": "Mark Orders Paid",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1100,
+        1200
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v20.0/{{ $env.WA_PHONE_ID }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: String($('Verify with Razorpay').first().json.notes.phone), type: 'text', text: { body: `Thank you! Paid Rs ${$('Verify with Razorpay').first().json.amount_paid / 100} for Table ${$('Verify with Razorpay').first().json.notes.table}. Receipt: ${$('Verify with Razorpay').first().json.short_url}` } }) }}",
+        "options": {}
+      },
+      "id": "4acb71bf-d332-4ec4-58fc-4ccda17f7c60",
+      "name": "WhatsApp: Send Receipt",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        1200
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "WhatsApp Cloud API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 20,
+        "unit": "minutes"
+      },
+      "id": "4bbcdd2f-56b8-fc92-c440-f2b18233a7f3",
+      "name": "Wait 20 min",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1540,
+        1200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v20.0/{{ $env.WA_PHONE_ID }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: String($('Verify with Razorpay').first().json.notes.phone), type: 'text', text: { body: `How was your meal? Reply with 1 to 5.` } }) }}",
+        "options": {}
+      },
+      "id": "f0079878-8de9-aaac-240d-6a065587a89d",
+      "name": "WhatsApp: Ask Rating",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        1200
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "WhatsApp Cloud API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 6. Review routing\nSet /rating as the callback URL of your WhatsApp app and subscribe to \"messages\". 4 or 5 gets the Google review link; 1 to 3 goes to the owner with the comment.",
+        "height": 240,
+        "width": 340
+      },
+      "id": "56527f83-d258-5e90-7089-e34a19a4df37",
+      "name": "6. Review routing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        1480
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "rating",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "3e9c5c4d-0148-3895-2f2d-45cd99cfada5",
+      "name": "WhatsApp Webhook Check",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        1480
+      ],
+      "webhookId": "3e9c5c4d-0148-3895-2f2d-45cd99cfada5"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $env.WA_VERIFY_TOKEN && $json.query['hub.verify_token'] === $env.WA_VERIFY_TOKEN ? $json.query['hub.challenge'] : 'Not allowed' }}",
+        "options": {
+          "responseCode": "={{ $env.WA_VERIFY_TOKEN && $json.query['hub.verify_token'] === $env.WA_VERIFY_TOKEN ? 200 : 403 }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/plain"
+              }
+            ]
+          }
+        }
+      },
+      "id": "0b5d33aa-de46-e458-f43a-9e034f483e7a",
+      "name": "Answer Meta Challenge",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        1480
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "rating",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "851fa981-8346-9404-dc95-a17a11487393",
+      "name": "Rating Received",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        1660
+      ],
+      "webhookId": "851fa981-8346-9404-dc95-a17a11487393"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Meta posts every WhatsApp event here (delivery ticks included). Keep only text replies that start with 1 to 5.\nconst out = [];\nfor (const entry of $json.body?.entry ?? [])\n  for (const change of entry.changes ?? [])\n    for (const msg of change.value?.messages ?? []) {\n      const m = String(msg.text?.body ?? '').match(/^\\s*([1-5])(?:\\s*\\/\\s*5)?(?![\\d.])[\\s,.:-]*([\\s\\S]*)$/);\n      if (m) out.push({ json: { phone: String(msg.from), rating: Number(m[1]), comment: m[2].trim().slice(0, 500) || 'no comment' } });\n    }\nreturn out;\n"
+      },
+      "id": "b61bf047-f8ec-0aec-8342-a7e384210d0c",
+      "name": "Parse Rating",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        1660
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Orders"
+        },
+        "options": {}
+      },
+      "id": "7464961e-cc45-7edc-d623-58456b1734c2",
+      "name": "Read Orders (rating)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        1660
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleApi": {
+          "id": "",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// A rating only counts from a phone that has a paid order. Its latest one gives the table number.\nconst orders = $input.all().map(i => i.json);\nreturn $('Parse Rating').all().flatMap(({ json: r }) => {\n  const order = orders.findLast(o => String(o.phone) === r.phone && String(o.status).toLowerCase() === 'paid');\n  return order ? [{ json: { ...r, table: order.table } }] : [];\n});\n"
+      },
+      "id": "8839b25e-fdc4-8b3a-ba0f-e46376b1ce3b",
+      "name": "Find Table",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        1660
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.rating >= 4 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "464c70e4-cca1-ae10-e387-5efdc6d6a1ef",
+      "name": "Rating 4 or 5?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        1660
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v20.0/{{ $env.WA_PHONE_ID }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: String($json.phone), type: 'text', text: { body: `Thank you! Share it on Google: ${$env.GOOGLE_REVIEW_URL}` } }) }}",
+        "options": {}
+      },
+      "id": "d21e51af-f86c-16b8-cc0b-03c9524fcf59",
+      "name": "WhatsApp: Google Review Link",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        1580
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "WhatsApp Cloud API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v20.0/{{ $env.WA_PHONE_ID }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: String($env.OWNER_PHONE), type: 'text', text: { body: `Table ${$json.table} rated ${$json.rating}/5: ${$json.comment}` } }) }}",
+        "options": {}
+      },
+      "id": "9abd8028-63ce-1d1b-e948-42ca847fc8c8",
+      "name": "WhatsApp: Alert Owner",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        1760
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "WhatsApp Cloud API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 7. Hide item\nPOST /hide-item marks a dish sold out in the Menu tab. Needs the dashboard key.",
+        "height": 160,
+        "width": 340
+      },
+      "id": "d39e0def-a5b5-5eba-7a40-9c6ed1e96414",
+      "name": "7. Hide item",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        1920
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hide-item",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "233801ce-3263-8c15-e8fd-c80328549ede",
+      "name": "Dashboard: Hide Item",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        1960
+      ],
+      "webhookId": "233801ce-3263-8c15-e8fd-c80328549ede"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ !!$env.DASH_KEY && $json.body.key === $env.DASH_KEY }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6bf9bbf2-4b5e-a4bd-7787-dfb4c177cf6b",
+      "name": "Key Correct?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        1960
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "item",
+              "value": "={{ $json.body.item }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "sold_out",
+              "value": "TRUE",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ce1ab2e4-cf97-718d-95da-638a84a933d6",
+      "name": "Set Sold Out",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        1900
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Menu"
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "item"
+          ],
+          "schema": []
+        }
+      },
+      "id": "036bdc2e-594d-4e57-dd04-40da656dd3b2",
+      "name": "Mark Item Sold Out",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        1900
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "4f9f1c2f-8ab9-5d8d-f0bc-dd737b8e02bc",
+      "name": "Item Hidden",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        1900
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: 'Not allowed' }) }}",
+        "options": {
+          "responseCode": 403
+        }
+      },
+      "id": "87a4c11f-cff8-374a-51d3-ad57570b1af6",
+      "name": "Hide Refused",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        2080
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 8. Owner dashboard\nGET /owner-dashboard?key=... shows live tables, sales today and stock. Refreshes every minute. The key is checked on every load.",
+        "height": 180,
+        "width": 340
+      },
+      "id": "c72d9acb-0060-21ec-b834-46d50be3179b",
+      "name": "8. Owner dashboard",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        2220
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "owner-dashboard",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "7ef837ee-55bb-e01b-88af-4dcc3a48c018",
+      "name": "Owner Dashboard Page",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        2260
+      ],
+      "webhookId": "7ef837ee-55bb-e01b-88af-4dcc3a48c018"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Menu"
+        },
+        "options": {}
+      },
+      "id": "27106851-a269-8b01-8108-0b4701c2b002",
+      "name": "Read Menu (dashboard)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        2260
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleApi": {
+          "id": "",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Orders"
+        },
+        "options": {}
+      },
+      "id": "04fe7de4-4f56-3230-d2ae-d40b8c4486a9",
+      "name": "Read Orders (dashboard)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        2260
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleApi": {
+          "id": "",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const PAGE = \"<!doctype html>\\n<html lang=\\\"en\\\">\\n<head>\\n<meta charset=\\\"utf-8\\\">\\n<meta name=\\\"viewport\\\" content=\\\"width=device-width,initial-scale=1\\\">\\n<meta name=\\\"referrer\\\" content=\\\"no-referrer\\\">\\n<title>Owner dashboard</title>\\n<style>\\n*{box-sizing:border-box}\\nbody{margin:0;font:16px/1.45 system-ui,-apple-system,\\\"Segoe UI\\\",Roboto,Arial,sans-serif;background:#f3f5fc;color:#14151a}\\nmain{max-width:1000px;margin:auto;padding:24px 20px 48px}\\nheader{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px}\\nh1{font-size:26px;margin:0}h2{font-size:18px;margin:30px 0 12px}\\n.dim{color:#5a5f72}\\n.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}\\n.card{background:#fff;border:1px solid #e3e6f1;border-radius:14px;padding:16px}\\n.stats b{display:block;font-size:clamp(22px,6vw,38px);line-height:1.2}\\n.tables{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}\\n.top{display:flex;justify-content:space-between;font-weight:700;font-size:18px;margin-bottom:6px}\\n.top span:first-child{color:#1f3bff}\\n.tables p{margin:6px 0 0;font-size:15px}\\n.note{display:block;color:#a3122a;font-weight:600}\\nul{list-style:none;margin:0;padding:4px 16px}\\nli{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #eceef4}\\nli:last-child{border:0}\\nimg{width:52px;height:44px;object-fit:cover;border-radius:8px}\\nli b{flex:1;min-width:0}\\n.left{font-weight:700;color:#0f6e34;white-space:nowrap}.left.low{color:#b3152f}\\nbutton{font:inherit;font-weight:600;min-height:44px;padding:0 14px;background:#1f3bff;color:#fff;border:0;border-radius:10px;cursor:pointer}\\nbutton:focus-visible{outline:3px solid #8b9bff;outline-offset:2px}\\nbutton:disabled{background:#e3e6f1;color:#5a5f72;cursor:default}\\n</style>\\n</head>\\n<body>\\n<main>\\n<header><h1 id=\\\"name\\\"></h1><span class=\\\"dim\\\" id=\\\"updated\\\"></span></header>\\n<section class=\\\"stats\\\">\\n  <div class=\\\"card\\\">Live tables<b id=\\\"live\\\"></b></div>\\n  <div class=\\\"card\\\">Orders today<b id=\\\"orders\\\"></b></div>\\n  <div class=\\\"card\\\">Sale today<b id=\\\"sale\\\"></b></div>\\n</section>\\n<h2>What each table ordered</h2><section class=\\\"tables\\\" id=\\\"tables\\\"></section>\\n<h2>Stock, lowest first</h2><ul class=\\\"card\\\" id=\\\"stock\\\"></ul>\\n</main>\\n<script type=\\\"application/json\\\" id=\\\"data\\\">__DATA__</script>\\n<script>\\nconst $ = id => document.getElementById(id);\\nconst D = JSON.parse($('data').textContent);\\nconst rs = n => '₹' + n.toLocaleString('en-IN');\\nconst el = (tag, cls, ...kids) => { const e = document.createElement(tag); e.className = cls || ''; e.append(...kids); return e; };\\n\\n$('name').textContent = D.restaurant;\\n$('updated').textContent = `Updated ${D.updated}, refreshes every minute`;\\n$('live').textContent = D.tables.length;\\n$('orders').textContent = D.orders;\\n$('sale').textContent = rs(D.sale);\\n$('tables').append(...D.tables.map(t => el('div', 'card',\\n  el('div', 'top', el('span', '', 'Table ' + t.table), el('span', '', rs(t.orders.reduce((s, o) => s + o.total, 0)))),\\n  ...t.orders.map(o => el('p', '', o.text, o.note ? el('span', 'note', o.note) : '')))));\\nif (!D.tables.length) $('tables').append(el('p', 'dim', 'No open tables right now.'));\\n$('stock').append(...D.stock.map(s => {\\n  const b = el('button', '', s.hidden ? 'Hidden' : 'Hide from menu');\\n  b.disabled = s.hidden;\\n  b.onclick = async () => {\\n    b.disabled = true; b.textContent = 'Hiding…';\\n    const ok = await fetch('hide-item', { method: 'POST', headers: { 'Content-Type': 'application/json' },\\n      body: JSON.stringify({ item: s.item, key: new URLSearchParams(location.search).get('key') }) }).then(r => r.ok, () => false);\\n    b.disabled = ok; b.textContent = ok ? 'Hidden' : 'Failed, try again';\\n  };\\n  const img = el('img'); img.alt = ''; img.onerror = () => img.remove();\\n  const row = el('li', '', el('b', '', s.item), el('span', s.stock <= 5 ? 'left low' : 'left', s.stock + ' left'), b);\\n  if (/^https:\\\\/\\\\//.test(s.photo_url || '')) { row.prepend(img); img.src = s.photo_url; }\\n  return row;\\n}));\\nsetTimeout(() => location.reload(), 60000);\\n</script>\\n</body>\\n</html>\\n\";\nif (!$env.DASH_KEY || $('Owner Dashboard Page').first().json.query.key !== $env.DASH_KEY)\n  return [{ json: { status: 403, html: 'Not allowed' } }];\n\nconst today = $now.toFormat('yyyy-MM-dd');\nconst orders = $input.all().map(i => i.json).filter(r => r.order_id);\nconst todays = orders.filter(r => String(r.created_at ?? '').startsWith(today));\nconst tables = {};\nfor (const r of orders.filter(r => String(r.status).toLowerCase() !== 'paid'))\n  (tables[r.table] ??= []).push({ text: r.items_text, note: r.note, total: Number(r.total || 0) });\n\nconst data = {\n  restaurant: $env.RESTAURANT_NAME || 'Our restaurant',\n  updated: $now.toFormat('d LLL, HH:mm'),\n  orders: todays.length,\n  sale: todays.reduce((sum, r) => sum + Number(r.total || 0), 0),\n  tables: Object.entries(tables).map(([table, orders]) => ({ table, orders })),\n  stock: $('Read Menu (dashboard)').all().map(i => i.json).filter(r => r.item)\n    .map(({ item, photo_url, stock, sold_out }) => ({ item, photo_url, stock: Number(stock || 0), hidden: String(sold_out).toUpperCase() === 'TRUE' }))\n    .sort((a, b) => a.stock - b.stock),\n};\nreturn [{ json: { status: 200, html: PAGE.replace('__DATA__', () => JSON.stringify(data).replace(/</g, '\\\\u003c')) } }];\n"
+      },
+      "id": "086be9ad-c92b-077f-0125-1c9aac0e0782",
+      "name": "Build Dashboard Page",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        2260
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseCode": "={{ $json.status }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "id": "48bd82b6-fb24-6c8d-efef-840f08746304",
+      "name": "Show Dashboard",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        2260
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 9. Daily report\nEvery night at 11 PM the owner gets today's orders and sales on WhatsApp.",
+        "height": 160,
+        "width": 340
+      },
+      "id": "a9aa41ef-0da8-7e3e-bdaa-ce0cdb334f4e",
+      "name": "9. Daily report",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        2460
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 23 * * *"
+            }
+          ]
+        }
+      },
+      "id": "d6633fe1-59af-21ab-89ee-3e95b63b7d0e",
+      "name": "Every Night 11 PM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        2500
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Orders"
+        },
+        "options": {}
+      },
+      "id": "1a955d98-be8b-e7ec-f8a2-52efadc9dc65",
+      "name": "Read Today's Orders",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        2500
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleApi": {
+          "id": "",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const today = $now.toFormat('yyyy-MM-dd');\nconst rows = $input.all().map(i => i.json).filter(r => String(r.created_at ?? '').startsWith(today));\nreturn [{ json: { orders: rows.length, total: rows.reduce((sum, r) => sum + Number(r.total || 0), 0) } }];\n"
+      },
+      "id": "4f3944eb-fc55-3c77-acdc-0a20a2753bd8",
+      "name": "Sales Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        2500
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v20.0/{{ $env.WA_PHONE_ID }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: String($env.OWNER_PHONE), type: 'text', text: { body: `Today: ${$json.orders} orders, Rs ${$json.total} sales.` } }) }}",
+        "options": {}
+      },
+      "id": "f4568e19-4356-28c3-04d7-a60427f9aecc",
+      "name": "WhatsApp: Owner Daily Report",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        2500
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "WhatsApp Cloud API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Guest Menu Page": {
+      "main": [
+        [
+          {
+            "node": "Read Menu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Menu": {
+      "main": [
+        [
+          {
+            "node": "Build Menu Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Menu Page": {
+      "main": [
+        [
+          {
+            "node": "Show Menu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "QR Order (table)": {
+      "main": [
+        [
+          {
+            "node": "Read Menu (order)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Menu (order)": {
+      "main": [
+        [
+          {
+            "node": "Price Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Price Order": {
+      "main": [
+        [
+          {
+            "node": "Order Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Order Valid?": {
+      "main": [
+        [
+          {
+            "node": "Log Order",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Order Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Order": {
+      "main": [
+        [
+          {
+            "node": "Send to Kitchen Screen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to Kitchen Screen": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp: Confirm to Guest",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "WhatsApp: Kitchen Screen Offline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp: Confirm to Guest": {
+      "main": [
+        [
+          {
+            "node": "Order OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp: Kitchen Screen Offline": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp: Confirm to Guest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Waiter Button": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp: Alert Staff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp: Alert Staff": {
+      "main": [
+        [
+          {
+            "node": "Waiter Called",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request Bill": {
+      "main": [
+        [
+          {
+            "node": "Get Table Total",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Table Total": {
+      "main": [
+        [
+          {
+            "node": "Sum Unpaid for Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sum Unpaid for Table": {
+      "main": [
+        [
+          {
+            "node": "Anything to Pay?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything to Pay?": {
+      "main": [
+        [
+          {
+            "node": "Create Payment Link (UPI / Card)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nothing to Pay",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Payment Link (UPI / Card)": {
+      "main": [
+        [
+          {
+            "node": "Show Bill",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Payment Success": {
+      "main": [
+        [
+          {
+            "node": "Payment Link Paid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Payment Link Paid?": {
+      "main": [
+        [
+          {
+            "node": "Verify with Razorpay",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify with Razorpay": {
+      "main": [
+        [
+          {
+            "node": "Read Orders (payment)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Orders (payment)": {
+      "main": [
+        [
+          {
+            "node": "Match Paid Orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match Paid Orders": {
+      "main": [
+        [
+          {
+            "node": "Mark Orders Paid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Orders Paid": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp: Send Receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp: Send Receipt": {
+      "main": [
+        [
+          {
+            "node": "Wait 20 min",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 20 min": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp: Ask Rating",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Webhook Check": {
+      "main": [
+        [
+          {
+            "node": "Answer Meta Challenge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rating Received": {
+      "main": [
+        [
+          {
+            "node": "Parse Rating",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Rating": {
+      "main": [
+        [
+          {
+            "node": "Read Orders (rating)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Orders (rating)": {
+      "main": [
+        [
+          {
+            "node": "Find Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Table": {
+      "main": [
+        [
+          {
+            "node": "Rating 4 or 5?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rating 4 or 5?": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp: Google Review Link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "WhatsApp: Alert Owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dashboard: Hide Item": {
+      "main": [
+        [
+          {
+            "node": "Key Correct?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Key Correct?": {
+      "main": [
+        [
+          {
+            "node": "Set Sold Out",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hide Refused",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Sold Out": {
+      "main": [
+        [
+          {
+            "node": "Mark Item Sold Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Item Sold Out": {
+      "main": [
+        [
+          {
+            "node": "Item Hidden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Owner Dashboard Page": {
+      "main": [
+        [
+          {
+            "node": "Read Menu (dashboard)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Menu (dashboard)": {
+      "main": [
+        [
+          {
+            "node": "Read Orders (dashboard)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Orders (dashboard)": {
+      "main": [
+        [
+          {
+            "node": "Build Dashboard Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Dashboard Page": {
+      "main": [
+        [
+          {
+            "node": "Show Dashboard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Night 11 PM": {
+      "main": [
+        [
+          {
+            "node": "Read Today's Orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Today's Orders": {
+      "main": [
+        [
+          {
+            "node": "Sales Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sales Summary": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp: Owner Daily Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  }
+}

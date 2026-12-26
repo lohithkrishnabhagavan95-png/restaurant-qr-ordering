@@ -1,0 +1,9 @@
+item,category,price,photo_url,spice,allergens,prep_mins,stock,sold_out
+Butter Chicken,Mains,1250,https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Butter_chicken_%288195914361%29.jpg/330px-Butter_chicken_%288195914361%29.jpg,Mild,Dairy,20,4,FALSE
+Paneer Tikka,Mains,720,https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/Dishoom_Paneer_Tikka.jpg/330px-Dishoom_Paneer_Tikka.jpg,Medium,"Veg, Dairy",15,18,FALSE
+Garlic Naan,Mains,200,https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Annapurna_Naan.jpg/330px-Annapurna_Naan.jpg,,"Veg, Gluten",8,60,FALSE
+Dum Biryani,Biryani,980,https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/A_Biryani.jpg/330px-A_Biryani.jpg,Medium,Nuts,25,12,FALSE
+Spaghetti Arrabbiata,Pasta,1150,https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Spaghetti_arrabbiata_at_Red_Onion_in_July_2025.jpg/330px-Spaghetti_arrabbiata_at_Red_Onion_in_July_2025.jpg,Hot,"Veg, Gluten",18,9,FALSE
+Berry Mocktail,Drinks,310,https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Blueberry_Lime_Mocktail_-_Savory_Sea_Shell_Restaurant_-_Chennai_-_Tamil_Nadu_-_20191013.jpg/330px-Blueberry_Lime_Mocktail_-_Savory_Sea_Shell_Restaurant_-_Chennai_-_Tamil_Nadu_-_20191013.jpg,,Veg,5,32,FALSE
+Masala Chai,Drinks,120,https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/A_cup_of_chai.JPG/330px-A_cup_of_chai.JPG,,"Veg, Dairy",5,40,FALSE
+Gulab Jamun,Desserts,280,https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Bowl_of_Gulab_Jamuns.jpg/330px-Bowl_of_Gulab_Jamuns.jpg,,"Veg, Dairy, Gluten",5,0,TRUE

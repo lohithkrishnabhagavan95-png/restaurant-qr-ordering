@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Menu</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#f6f7fb;color:#14151a}
+main,.bar,header>div,nav{max-width:560px;margin:auto}
+[hidden]{display:none!important}
+header{position:sticky;top:0;z-index:1;background:#fff;border-bottom:1px solid #e6e8f0}
+header>div{display:flex;align-items:center;gap:10px;padding:14px 16px 8px}
+h1{font-size:20px;line-height:1.2;margin:0;flex:1}
+.pill{background:#1f3bff;color:#fff;border-radius:99px;padding:5px 12px;font-weight:700;font-size:14px}
+nav{scrollbar-width:none;display:flex;gap:8px;overflow-x:auto;padding:6px 16px 12px}
+nav button{flex:none;background:#fff;border:1px solid #d5d8e3;color:#14151a;padding:0 14px}
+nav button[aria-pressed=true]{border-color:#1f3bff;color:#1f3bff;background:#eef1ff}
+main{padding:4px 16px 190px;background:#fff;min-height:80vh}
+.dish{display:flex;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid #eceef4}
+.pic{width:84px;height:72px;border-radius:12px;object-fit:cover;flex:none;background:#eef1ff;display:grid;place-items:center;font-weight:700;font-size:26px;color:#1f3bff}
+.info{flex:1;min-width:0}
+.info b{display:block}
+.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:2px 7px;margin:4px 4px 0 0;background:#fff1cc;color:#6d4a00}
+.tag.al{background:#ffe3e6;color:#a3122a}
+.tag.ok{background:#dcf7e5;color:#0b6430}
+button,.pay{font:inherit;font-weight:700;min-height:44px;border-radius:10px;border:0;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #8b9bff;outline-offset:2px}
+button:disabled{opacity:.6}
+.add{background:#fff;border:2px solid #14833f;color:#0f6e34}
+.add,.step{width:104px}
+.step{display:flex;align-items:center;background:#14833f;color:#fff;border-radius:10px}
+.step button{background:none;color:#fff;width:40px;padding:0;font-size:20px}
+.step span{flex:1;text-align:center;font-weight:700}
+.bar{position:fixed;inset:auto 0 0;background:#fff;border-top:1px solid #e6e8f0;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.row{display:flex;gap:10px}
+.row button{flex:1}
+.go,.pay{background:#14833f;color:#fff;width:100%;padding:0 16px}
+.bar .go{margin-bottom:10px}
+.wait{background:#ffe3e6;color:#a3122a}
+.bill,.close{background:#eceef4;color:#14151a}
+dialog{border:0;border-radius:18px;width:min(92vw,440px);padding:20px;color:inherit}
+dialog::backdrop{background:#0b0d1a99}
+dialog h2{margin:0 0 12px;font-size:20px}
+label{display:block;font-weight:600;margin:12px 0}
+input,textarea,select{display:block;width:100%;font:inherit;padding:11px;margin-top:5px;border:1px solid #b9bece;border-radius:10px;background:#fff;color:inherit}
+.line{display:flex;justify-content:space-between;gap:12px;padding:6px 0}
+.line.sum{border-top:1px solid #e6e8f0;font-weight:700;font-size:18px;margin-top:6px;padding-top:10px}
+.pay{display:grid;place-items:center;text-decoration:none;margin-top:12px}
+.close{width:100%;margin-top:10px}
+.msg{margin:0 0 10px;font-weight:600}
+.msg:empty{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div><h1 id="name"></h1><span class="pill" id="table"></span></div>
+  <nav id="tabs" aria-label="Menu sections"></nav>
+</header>
+<main id="list"></main>
+<div class="bar" id="bar">
+  <p class="msg" id="msg" role="status"></p>
+  <button class="go" id="review" hidden></button>
+  <div class="row"><button class="wait" id="waiter">Call waiter</button><button class="bill" id="bill">Request bill</button></div>
+</div>
+
+<dialog id="orderBox" aria-labelledby="orderTitle"><form id="orderForm">
+  <h2 id="orderTitle">Your order</h2>
+  <div id="cart"></div>
+  <label>Note for the kitchen<textarea id="note" rows="2" maxlength="200" placeholder="e.g. no onions"></textarea></label>
+  <label>WhatsApp number for updates<input id="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="10-digit mobile number" required pattern="[+]?[0-9 \-]{10,16}"></label>
+  <p class="msg" role="alert"></p>
+  <button class="go">Place order</button><button type="button" class="close">Back to menu</button>
+</form></dialog>
+
+<dialog id="billBox" aria-labelledby="billTitle"><form id="billForm">
+  <h2 id="billTitle">Your bill</h2>
+  <div id="billAsk" class="row">
+    <label>Tip<select id="tip"><option value="0">No tip</option><option value="5">5%</option><option value="10">10%</option><option value="15">15%</option></select></label>
+    <label>Split between<input id="split" type="number" min="1" max="20" value="1" required></label>
+  </div>
+  <div id="billOut"></div>
+  <p class="msg" role="alert"></p>
+  <button class="go" id="getBill">Get bill</button><button type="button" class="close">Back to menu</button>
+</form></dialog>
+
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const $ = id => document.getElementById(id);
+const D = JSON.parse($('data').textContent), cart = new Map();
+const rs = n => '₹' + n.toLocaleString('en-IN');
+const el = (tag, cls, ...kids) => { const e = document.createElement(tag); e.className = cls || ''; e.append(...kids); return e; };
+const btn = (cls, text, label, fn) => { const b = el('button', cls, text); b.type = 'button'; if (label) b.setAttribute('aria-label', label); b.onclick = fn; return b; };
+const line = (a, b, cls = '') => el('div', 'line ' + cls, el('span', '', a), el('span', '', b));
+
+// Relative URL: /webhook/menu posts to /webhook/qr-order, on any domain or path prefix.
+async function post(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.ok === false) throw new Error(j.error || 'That did not go through. Please ask a waiter.');
+  return j;
+}
+// Disables the button while a request runs, so a double tap cannot order twice.
+async function busy(button, out, fn) {
+  button.disabled = true; out.textContent = '';
+  try { await fn(); } catch (e) { out.textContent = e instanceof TypeError ? 'No connection. Please try again.' : e.message; }
+  button.disabled = false;
+}
+
+function picture(d) {
+  const blank = () => { const e = el('div', 'pic', d.item[0]); e.setAttribute('aria-hidden', 'true'); return e; };
+  if (!/^https:\/\//.test(d.photo_url || '')) return blank();
+  const i = el('img', 'pic'); i.src = d.photo_url; i.alt = d.item; i.loading = 'lazy'; i.onerror = () => i.replaceWith(blank());
+  return i;
+}
+function stepper(d) {
+  const box = el('div'), set = n => { n ? cart.set(d.item, n) : cart.delete(d.item); draw(); bar(); };
+  const draw = () => {
+    const n = cart.get(d.item) || 0;
+    box.replaceChildren(n ? el('div', 'step', btn('', '−', 'Remove one ' + d.item, () => set(n - 1)), el('span', '', String(n)), btn('', '+', 'Add one ' + d.item, () => set(Math.min(n + 1, 50)))) : btn('add', 'ADD', 'Add ' + d.item, () => set(1)));
+  };
+  draw(); return box;
+}
+const total = () => D.menu.reduce((s, d) => s + d.price * (cart.get(d.item) || 0), 0);
+function bar() {
+  const n = [...cart.values()].reduce((a, b) => a + b, 0);
+  $('review').hidden = !n;
+  $('review').textContent = `Review order · ${n} item${n > 1 ? 's' : ''} · ${rs(total())}`;
+}
+function list(cat) {
+  for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.textContent === cat);
+  $('list').replaceChildren(...D.menu.filter(d => cat === 'All' || d.category === cat).map(d => {
+    const info = el('div', 'info', el('b', '', d.item), rs(d.price), el('br'));
+    if (d.spice) info.append(el('span', 'tag', d.spice));
+    for (const a of String(d.allergens || '').split(',').map(s => s.trim()).filter(Boolean))
+      info.append(el('span', /^veg/i.test(a) ? 'tag ok' : 'tag al', /^veg/i.test(a) ? a : 'Contains ' + a));
+    return el('div', 'dish', picture(d), info, D.table ? stepper(d) : '');
+  }));
+}
+
+document.title = D.restaurant + ' menu';
+$('name').textContent = D.restaurant;
+$('table').textContent = D.table ? 'T' + D.table : 'No table';
+const cats = ['All', ...new Set(D.menu.map(d => d.category).filter(Boolean))];
+$('tabs').append(...cats.map(c => btn('', c, '', () => list(c))));
+list('All');
+if (!D.table) $('bar').replaceChildren(el('p', 'msg', 'To order, scan the QR code on your table.'));
+if (new URLSearchParams(location.search).get('paid')) $('msg').textContent = 'Thank you! Your receipt is on its way on WhatsApp.';
+
+$('review').onclick = () => {
+  $('cart').replaceChildren(...D.menu.filter(d => cart.has(d.item)).map(d => line(`${d.item} ×${cart.get(d.item)}`, rs(d.price * cart.get(d.item)))), line('Total', rs(total()), 'sum'));
+  $('orderBox').showModal();
+};
+$('orderForm').onsubmit = e => {
+  e.preventDefault();
+  busy(e.submitter, e.target.querySelector('.msg'), async () => {
+    const r = await post('qr-order', { table: D.table, items: [...cart].map(([item, qty]) => ({ item, qty })), note: $('note').value, phone: $('phone').value });
+    cart.clear(); $('note').value = ''; list('All'); bar(); $('orderBox').close();
+    $('msg').textContent = `Order sent to the kitchen. Ready in about ${r.ready_in} minutes.`;
+  });
+};
+$('waiter').onclick = e => busy(e.currentTarget, $('msg'), async () => { await post('call-waiter', { table: D.table }); $('msg').textContent = 'A waiter is on the way.'; });
+$('bill').onclick = () => { $('billOut').replaceChildren(); $('billAsk').hidden = $('getBill').hidden = false; $('billForm').querySelector('.msg').textContent = ''; $('billBox').showModal(); };
+$('billForm').onsubmit = e => {
+  e.preventDefault();
+  busy($('getBill'), e.target.querySelector('.msg'), async () => {
+    const b = await post('request-bill', { table: D.table, tip: +$('tip').value, split: +$('split').value });
+    const pay = el('a', 'pay', b.split > 1 ? `Pay your share · ${rs(b.each)}` : `Pay ${rs(b.total)} · UPI or card`);
+    pay.href = b.short_url;
+    $('billOut').replaceChildren(...b.lines.map(l => line(l.text, rs(l.total))), ...(b.tip ? [line(`Tip ${b.tip}%`, rs(b.total - b.subtotal))] : []), line('Total', rs(b.total), 'sum'), pay);
+    $('billAsk').hidden = $('getBill').hidden = true;
+  });
+};
+for (const b of document.querySelectorAll('.close')) b.onclick = () => b.closest('dialog').close();
+</script>
+</body>
+</html>

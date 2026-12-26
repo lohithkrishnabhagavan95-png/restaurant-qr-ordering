@@ -1,0 +1,16 @@
+{
+  "name": "restaurant-qr-ordering",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "QR table ordering for restaurants, built in n8n with Google Sheets, WhatsApp and Razorpay",
+  "scripts": {
+    "build": "node build.mjs",
+    "demo": "node demo/start.mjs",
+    "test": "node build.mjs && node demo/test.mjs",
+    "kitchen": "node kitchen-screen.mjs",
+    "qr": "node qr.mjs"
+  },
+  "engines": { "node": ">=24" },
+  "dependencies": { "qrcode": "^1.5.4" }
+}
